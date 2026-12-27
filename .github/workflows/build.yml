@@ -38,7 +38,6 @@ jobs:
           make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig || true
           test -s out/.config
 
-
      - name: Compilar kernel
         run: |
           export ANDROID_MAJOR_VERSION=r
