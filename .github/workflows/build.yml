@@ -21,20 +21,22 @@ jobs:
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git toolchain/gcc
           curl -sL https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-release/clang-r383902.tar.gz | tar -xz -C toolchain/clang
 
-      - name: Configurar kernel (a03s + stock_config + AR9271)
+     - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
           mkdir -p out
           sed -i '/drivers\/gpu\/drm\/nouveau\/Kconfig/d' drivers/gpu/drm/Kconfig || true
-          find drivers/input/touchscreen/mediatek drivers/soc/mediatek -name 'Kconfig' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
+          find drivers/input/touchscreen/mediatek drivers/soc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
           cp stock_config out/.config
           chmod +x scripts/config || true
           ./scripts/config --file out/.config --disable DRM_NOUVEAU || true
           ./scripts/config --file out/.config --enable CONFIG_ATH9K_HTC || true
           ./scripts/config --file out/.config --enable CONFIG_RT2800USB || true
           ./scripts/config --file out/.config --enable CONFIG_RTL8187 || true
-          yes "" | make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y oldconfig || make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig || true
+          test -s out/.config
+
 
       - name: Compilar kernel
         run: |
