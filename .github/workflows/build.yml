@@ -1,3 +1,4 @@
+
 name: Build Kernel A037M NetHunter
 
 on:
@@ -27,11 +28,13 @@ jobs:
           mv toolchain/clang_full/clang-r383902 toolchain/clang
           rm -rf toolchain/clang_full
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain/gcc
+          ls -la toolchain/clang/bin | head -n 40
 
       - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
+          export PATH=$(pwd)/toolchain/clang/bin:$(pwd)/toolchain/gcc/bin:$PATH
           rm -rf out
           mkdir -p out
           chmod -R +x scripts arch tools || true
@@ -49,6 +52,9 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_RTL8187 || true
           yes "" | make -C $(pwd) O=$(pwd)/out \
             HOSTCC=gcc \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             olddefconfig || true
@@ -68,16 +74,12 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            LD=ld.lld \
-            AR=llvm-ar \
-            NM=llvm-nm \
-            OBJCOPY=llvm-objcopy \
-            OBJDUMP=llvm-objdump \
-            LLVM_IAS=1 \
+            LD=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-ld \
+            OBJDUMP=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-objdump \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
               echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
-              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied|Error [0-9]" out/build.log | head -n 40
+              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied|Error [0-9]|not found" out/build.log | head -n 40
               exit 1
             }
 
