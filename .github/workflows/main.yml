@@ -1,0 +1,61 @@
+name: Build Kernel A037M NetHunter
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências
+        run: |
+          sudo apt update
+          sudo apt install -y build-essential bc bison flex libssl-dev libelf-dev python3 git zip curl cpio
+
+      - name: Baixar Toolchain oficial (clang-r383902 + gcc)
+        run: |
+          mkdir -p toolchain/clang toolchain/gcc
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git toolchain/gcc
+          curl -sL https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-release/clang-r383902.tar.gz | tar -xz -C toolchain/clang
+
+      - name: Configurar kernel (a03s + stock_config + AR9271)
+        run: |
+          export ANDROID_MAJOR_VERSION=r
+          export ARCH=arm64
+          mkdir -p out
+          sed -i '/drivers\/gpu\/drm\/nouveau\/Kconfig/d' drivers/gpu/drm/Kconfig
+          cp stock_config out/.config
+          ./scripts/config --file out/.config --disable DRM_NOUVEAU || true
+          ./scripts/config --file out/.config --enable CONFIG_ATH9K_HTC
+          ./scripts/config --file out/.config --enable CONFIG_RT2800USB
+          ./scripts/config --file out/.config --enable CONFIG_RTL8187
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig
+
+      - name: Compilar kernel
+        run: |
+          export ANDROID_MAJOR_VERSION=r
+          export ARCH=arm64
+          export PATH=$(pwd)/toolchain/clang/bin:$(pwd)/toolchain/gcc/bin:$PATH
+          make -j$(nproc --all) -C $(pwd) O=$(pwd)/out \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-android- \
+            KCFLAGS=-w \
+            CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+
+      - name: Empacotar com AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          rm -rf AnyKernel3/.git
+          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/ || cp out/arch/arm64/boot/Image AnyKernel3/
+          cd AnyKernel3
+          zip -r9 ../Kernel-A037M-AR9271.zip * -x .git README.md *placeholder
+
+      - name: Disponibilizar .zip para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kernel-A037M-AR9271
+          path: Kernel-A037M-AR9271.zip
