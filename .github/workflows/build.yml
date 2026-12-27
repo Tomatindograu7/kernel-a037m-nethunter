@@ -68,9 +68,12 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            AS=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-as \
             LD=ld.lld \
-            LLVM_IAS=0 \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            LLVM_IAS=1 \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
               echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
