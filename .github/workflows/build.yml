@@ -6,38 +6,47 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
       - name: Instalar dependências
         run: |
-          sudo apt update
-          sudo apt install -y build-essential bc bison flex libssl-dev libelf-dev python3 git zip curl cpio
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git \
+            gnupg gperf libelf-dev libncurses5-dev libssl-dev lz4 python3 \
+            python-is-python3 unzip wget zip
 
       - name: Baixar Toolchain oficial (clang-r383902 + gcc)
         run: |
           mkdir -p toolchain/clang toolchain/gcc
-          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git toolchain/gcc
-          curl -sL https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-release/clang-r383902.tar.gz | tar -xz -C toolchain/clang
+          git clone --depth=1 https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-r383902.git toolchain/clang
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain/gcc
 
-      
       - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
           mkdir -p out
+          chmod -R +x scripts arch tools || true
+          find . -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
           sed -i '/drivers\/gpu\/drm\/nouveau\/Kconfig/d' drivers/gpu/drm/Kconfig || true
-          find drivers/input/touchscreen/mediatek drivers/soc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
+          find drivers/input/touchscreen/mediatek drivers/soc/mediatek drivers/misc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
           cp stock_config out/.config
-          chmod +x scripts/config || true
           ./scripts/config --file out/.config --disable DRM_NOUVEAU || true
+          ./scripts/config --file out/.config --disable NETFILTER_XT_TARGET_MARK || true
+          ./scripts/config --file out/.config --disable NETFILTER_XT_MATCH_MARK || true
+          ./scripts/config --file out/.config --disable IP_NF_TARGET_MARK || true
+          ./scripts/config --file out/.config --disable IP6_NF_TARGET_MARK || true
           ./scripts/config --file out/.config --enable CONFIG_ATH9K_HTC || true
           ./scripts/config --file out/.config --enable CONFIG_RT2800USB || true
           ./scripts/config --file out/.config --enable CONFIG_RTL8187 || true
-          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig || true
+          make -C $(pwd) O=$(pwd)/out \
+            KCFLAGS=-w \
+            CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+            olddefconfig || true
           test -s out/.config
-
 
       - name: Compilar kernel
         run: |
@@ -59,18 +68,15 @@ jobs:
               exit 1
             }
 
-          
       - name: Empacotar com AnyKernel3
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
-          rm -rf AnyKernel3/.git
-          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/ || cp out/arch/arm64/boot/Image AnyKernel3/
+          cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image AnyKernel3/
           cd AnyKernel3
           zip -r9 ../Kernel-A037M-AR9271.zip * -x .git README.md *placeholder
 
-      - name: Disponibilizar .zip para download
+      - name: Disponibilizar zip para download
         uses: actions/upload-artifact@v4
         with:
           name: Kernel-A037M-AR9271
           path: Kernel-A037M-AR9271.zip
-   
