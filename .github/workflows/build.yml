@@ -1,4 +1,3 @@
-
 name: Build Kernel A037M NetHunter
 
 on:
@@ -28,7 +27,8 @@ jobs:
           mv toolchain/clang_full/clang-r383902 toolchain/clang
           rm -rf toolchain/clang_full
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain/gcc
-          ls -la toolchain/clang/bin | head -n 40
+          ls -la toolchain/clang/bin | grep -E "clang|lld|llvm-|as" || true
+          
 
       - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
@@ -75,7 +75,11 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
             LD=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-ld \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
             OBJDUMP=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-objdump \
+            LLVM_IAS=1 \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
               echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
