@@ -38,22 +38,15 @@ jobs:
           make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig || true
           test -s out/.config
 
-    
+
       - name: Compilar kernel
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
           export PATH=$(pwd)/toolchain/clang/bin:$(pwd)/toolchain/gcc/bin:$PATH
-          chmod -R +x scripts || true
+          chmod -R +x scripts arch tools || true
+          find . -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
           find drivers/input/touchscreen/mediatek drivers/soc/mediatek drivers/misc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
-          rm -rf out/arch/arm64/kernel/vdso
-          make -j$(nproc --all) -C $(pwd) O=$(pwd)/out \
-            CC=clang \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE=aarch64-linux-android- \
-            KCFLAGS=-w \
-            CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            arch/arm64/kernel/vdso/vdso-offsets.h || true
           set -o pipefail
           make -j$(nproc --all) -C $(pwd) O=$(pwd)/out \
             CC=clang \
@@ -62,7 +55,7 @@ jobs:
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
               echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
-              grep -nE "error:|undefined reference|ld\.lld:|FAILED:" out/build.log | head -n 40
+              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied" out/build.log | head -n 40
               exit 1
             }
 
