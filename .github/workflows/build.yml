@@ -19,9 +19,13 @@ jobs:
             python-is-python3 unzip wget zip
 
       - name: Baixar Toolchain oficial (clang-r383902 + gcc)
+        env:
+          GIT_TERMINAL_PROMPT: "0"
         run: |
           mkdir -p toolchain/clang toolchain/gcc
-          git clone --depth=1 https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-r383902.git toolchain/clang
+          git clone --depth=1 -b android11-release https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 toolchain/clang_full
+          mv toolchain/clang_full/clang-r383902 toolchain/clang
+          rm -rf toolchain/clang_full
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain/gcc
 
       - name: Configurar kernel (a03s + stock_config + AR9271)
