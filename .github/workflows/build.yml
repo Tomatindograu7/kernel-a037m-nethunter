@@ -60,6 +60,4 @@ jobs:
         with:
           name: Kernel-A037M-AR9271
           path: Kernel-A037M-AR9271.zip
-        with:
-          name: Kernel-A037M-AR9271
-          path: Kernel-A037M-AR9271.zip
+   
