@@ -52,7 +52,8 @@ jobs:
             olddefconfig || true
           test -s out/.config
 
-      - name: Compilar kernel
+
+- name: Compilar kernel
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
@@ -65,12 +66,9 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            KCFLAGS=-w \
-            CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
-              echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
-              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied" out/build.log | head -n 40
-              exit 1
-            }
+            AS=aarch64-linux-android-as \
+            LLVM_IAS=0 \
+
 
       - name: Empacotar com AnyKernel3
         run: |
