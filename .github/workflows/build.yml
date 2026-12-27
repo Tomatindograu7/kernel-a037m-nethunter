@@ -1,4 +1,3 @@
-
 name: Build Kernel A037M NetHunter
 
 on:
@@ -29,7 +28,6 @@ jobs:
           rm -rf toolchain/clang_full
           git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 toolchain/gcc
 
-      
       - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
           export ANDROID_MAJOR_VERSION=r
@@ -55,7 +53,6 @@ jobs:
             olddefconfig || true
           test -s out/.config
 
-      
       - name: Compilar kernel
         run: |
           export ANDROID_MAJOR_VERSION=r
@@ -69,15 +66,15 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            LLVM_IAS=1 \
+            AS=aarch64-linux-android-as \
+            LLVM_IAS=0 \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
               echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
-              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied" out/build.log | head -n 40
+              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied|Error [0-9]" out/build.log | head -n 40
               exit 1
             }
-
-      
+          
       - name: Empacotar com AnyKernel3
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
