@@ -48,6 +48,7 @@ jobs:
           ./scripts/config --file out/.config --enable CONFIG_RT2800USB || true
           ./scripts/config --file out/.config --enable CONFIG_RTL8187 || true
           yes "" | make -C $(pwd) O=$(pwd)/out \
+            HOSTCC=gcc \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             olddefconfig || true
@@ -63,10 +64,12 @@ jobs:
           find drivers/input/touchscreen/mediatek drivers/soc/mediatek drivers/misc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
           set -o pipefail
           make -j$(nproc --all) -C $(pwd) O=$(pwd)/out \
+            HOSTCC=gcc \
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            AS=aarch64-linux-android-as \
+            AS=$(pwd)/toolchain/gcc/bin/aarch64-linux-android-as \
+            LD=ld.lld \
             LLVM_IAS=0 \
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
@@ -74,7 +77,7 @@ jobs:
               grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied|Error [0-9]" out/build.log | head -n 40
               exit 1
             }
-          
+
       - name: Empacotar com AnyKernel3
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
