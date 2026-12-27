@@ -39,11 +39,13 @@ jobs:
           test -s out/.config
 
 
-      - name: Compilar kernel
+     - name: Compilar kernel
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
           export PATH=$(pwd)/toolchain/clang/bin:$(pwd)/toolchain/gcc/bin:$PATH
+          chmod -R +x scripts || true
+          find drivers/input/touchscreen/mediatek drivers/soc/mediatek drivers/misc/mediatek -name 'Kconfig*' -exec sed -i 's/\r$//' {} + 2>/dev/null || true
           make -j$(nproc --all) -C $(pwd) O=$(pwd)/out \
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
@@ -51,6 +53,7 @@ jobs:
             KCFLAGS=-w \
             CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
+  
       - name: Empacotar com AnyKernel3
         run: |
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
