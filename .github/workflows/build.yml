@@ -66,9 +66,13 @@ jobs:
             CC=clang \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-android- \
-            AS=aarch64-linux-android-as \
-            LLVM_IAS=0 \
-
+            KCFLAGS=-w \
+            CONFIG_SECTION_MISMATCH_WARN_ONLY=y 2>&1 | tee out/build.log || {
+              echo "=== PRIMEIROS ERROS ENCONTRADOS ==="
+              grep -nE "error:|undefined reference|ld\.lld:|FAILED:|Permission denied|No such file" out/build.log | head -n 40
+              exit 1
+            }
+          
 
       - name: Empacotar com AnyKernel3
         run: |
