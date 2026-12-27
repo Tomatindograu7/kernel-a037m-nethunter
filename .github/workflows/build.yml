@@ -21,17 +21,19 @@ jobs:
           curl -L https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-release/clang-r383902.tar.gz | tar -xz -C toolchain/clang
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git toolchain/gcc
 
-      - name: Configurar kernel (a03s + stock_config + AR9271)
+     - name: Configurar kernel (a03s + stock_config + AR9271)
         run: |
           export ANDROID_MAJOR_VERSION=r
           export ARCH=arm64
           mkdir -p out
+          sed -i '/drivers\/gpu\/drm\/nouveau\/Kconfig/d' drivers/gpu/drm/Kconfig
           cp stock_config out/.config
-          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig
+          ./scripts/config --file out/.config --disable DRM_NOUVEAU || true
           ./scripts/config --file out/.config --enable CONFIG_ATH9K_HTC
           ./scripts/config --file out/.config --enable CONFIG_RT2800USB
           ./scripts/config --file out/.config --enable CONFIG_RTL8187
           make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y olddefconfig
+
 
       - name: Compilar kernel
         run: |
